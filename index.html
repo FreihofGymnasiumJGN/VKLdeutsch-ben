@@ -948,7 +948,7 @@ function el(tag,props){
 }
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function pool(cat,lvl){return BANK.filter(function(x){return x.cat===cat&&x.lvl===lvl;});}
-function cats(){return CATS.filter(function(c){return c.id!=='hoer'||canSpeak;});}
+function cats(){return CATS.slice();}
 function catName(id){return CATS.filter(function(c){return c.id===id;})[0].name;}
 function norm(s){return s.replace(/\//g,' ').replace(/\s+/g,' ').trim().toLowerCase();}
 function norm2(s){return s.trim().replace(/\s+/g,' ');}
@@ -994,6 +994,22 @@ function pickVoice(){
  }catch(e){}
 }
 if(canSpeak){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice);}catch(e){}}
+/* Aufnahmen für das Thema Hören (audio/<id>.mp3), sonst Gerätestimme */
+var player=null;
+function playItem(it,slow){
+ try{speechSynthesis.cancel();}catch(e){}
+ try{
+  if(player){player.pause();}
+  player=new Audio(it.id+'.mp3');
+  player.preservesPitch=true;player.webkitPreservesPitch=true;
+  player.playbackRate=slow?0.75:1;
+  var fell=false;
+  var fb=function(){if(!fell){fell=true;say(it.au,slow?0.72:0.95);}};
+  player.onerror=fb;
+  var pr=player.play();
+  if(pr&&pr.catch)pr.catch(fb);
+ }catch(e){say(it.au,slow?0.72:0.95);}
+}
 function say(t,rate){
  try{
   speechSynthesis.cancel();
@@ -1029,6 +1045,7 @@ function footer(){
  var wrap=el('div',{class:'foot'});
  wrap.append(el('p',{text:'Tim Jogun | Freihof Gymnasium Göppingen'}));
  wrap.append(el('p',{text:'Dein Fortschritt wird nur in diesem Browser gespeichert.'}));
+ wrap.append(el('p',{text:'Hörtexte: ElevenLabs'}));
  var b=el('button',{class:'btn link',type:'button',text:'Fortschritt löschen'});
  var armed=false;
  b.addEventListener('click',function(){
@@ -1193,8 +1210,8 @@ function showItem(){
  card.append(h);
  if(it.au){
   var ar=el('div',{class:'row audio'});
-  ar.append(el('button',{class:'btn main',type:'button',text:'Anhören',onclick:function(){say(it.au);}}));
-  ar.append(el('button',{class:'btn',type:'button',text:'Langsam anhören',onclick:function(){say(it.au,0.72);}}));
+  ar.append(el('button',{class:'btn main',type:'button',text:'Anhören',onclick:function(){playItem(it,false);}}));
+  ar.append(el('button',{class:'btn',type:'button',text:'Langsam anhören',onclick:function(){playItem(it,true);}}));
   card.append(ar);
  }
 
